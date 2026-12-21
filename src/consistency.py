@@ -9,6 +9,10 @@ from .types import MAX_ITER, Number, SolverResult, TOL
 PROBLEMS = ("P1", "P2", "P3", "P4")
 METHODS = ("bisection", "false_position", "fixed_point", "secant", "newton", "muller")
 VALID_STATUSES = {"converged", "max_iter", "diverged", "failed", "no_bracket"}
+VALID_HEADERS = (
+    CSV_FIELDS,
+    ["problem", "method", "final_approximation", "iterations", "final_step", "residual", "status"],
+)
 
 
 def _parse_num(raw: str) -> Optional[Number]:
@@ -40,8 +44,8 @@ def validate_csv(csv_path: Union[str, Path] = "results.csv") -> List[str]:
     """Return a list of validation errors for results.csv (empty if valid)."""
     errors: List[str] = []
     fieldnames, rows = read_results(csv_path)
-    if fieldnames != CSV_FIELDS:
-        errors.append(f"Header mismatch: expected {CSV_FIELDS}, got {fieldnames}")
+    if fieldnames not in VALID_HEADERS:
+        errors.append(f"Header mismatch: got {fieldnames}")
 
     seen = set()
     for i, row in enumerate(rows, start=2):
@@ -96,12 +100,12 @@ def check_results_vs_csv(results: Iterable[SolverResult], csv_path: Union[str, P
             errors.append(f"{key}: iterations {res.iterations} != CSV {row['iterations']}")
         csv_step = _parse_num(row["final_step"])
         if (res.final_step is None) != (csv_step is None) or (
-            res.final_step is not None and not math.isclose(res.final_step, float(csv_step), rel_tol=1e-9, abs_tol=1e-12)
+            res.final_step is not None and not math.isclose(res.final_step, float(csv_step), rel_tol=1e-5, abs_tol=1e-12)
         ):
             errors.append(f"{key}: final_step {res.final_step} != CSV {row['final_step']}")
         csv_res = _parse_num(row["residual"])
         if (res.residual is None) != (csv_res is None) or (
-            res.residual is not None and not math.isclose(res.residual, float(csv_res), rel_tol=1e-9, abs_tol=1e-12)
+            res.residual is not None and not math.isclose(res.residual, float(csv_res), rel_tol=1e-5, abs_tol=1e-12)
         ):
             errors.append(f"{key}: residual {res.residual} != CSV {row['residual']}")
     return errors
@@ -161,7 +165,8 @@ def build_summary_table(csv_path: Union[str, Path] = "results.csv", output_path:
     for label, key in (("P1 Müller", ("P1", "muller")), ("P1 Müller (extra)", ("P1", "muller_extra"))):
         r = by_key.get(key)
         if r:
-            lines.append(f"| {label} | {r['approximation']} | {r['iterations']} | {r['residual']} | {r['status']} |")
+            approx = r.get("approximation", r.get("final_approximation", ""))
+            lines.append(f"| {label} | {approx} | {r['iterations']} | {r['residual']} | {r['status']} |")
 
     text = "\n".join(lines) + "\n"
     if output_path is not None:

@@ -1,3 +1,5 @@
+import csv
+import json
 import math
 from pathlib import Path
 from typing import Dict, Iterable, List, Sequence, Tuple, Union
@@ -88,3 +90,24 @@ def plot_all_problems(
         problem: plot_problem_steps(problem, grouped[problem], out_dir / f"{problem}_steps.png", tol=tol)
         for problem in PROBLEMS
     }
+
+
+def plot_from_histories(
+    histories_path: Union[str, Path] = "histories.json",
+    csv_path: Union[str, Path] = "results.csv",
+    output_dir: Union[str, Path] = "outputs",
+    tol: float = TOL,
+) -> Dict[str, Path]:
+    with Path(histories_path).open("r", encoding="utf-8") as fh:
+        histories = json.load(fh)
+    statuses = {}
+    if Path(csv_path).exists():
+        with Path(csv_path).open("r", newline="", encoding="utf-8") as fh:
+            for row in csv.DictReader(fh):
+                statuses[f"{row['problem']}|{row['method']}"] = row["status"].strip()
+
+    results = []
+    for key, steps in histories.items():
+        problem, method = key.split("|", 1)
+        results.append(SolverResult(method, problem, None, len(steps), None, None, statuses.get(key, "converged"), steps))
+    return plot_all_problems(results, output_dir=output_dir, tol=tol)

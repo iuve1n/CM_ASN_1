@@ -12,6 +12,8 @@ def _is_finite(val: Number) -> bool:
 
 
 def _clean(val: Number) -> Number:
+    if hasattr(val, "item"):
+        val = val.item()
     return float(val.real) if isinstance(val, complex) and val.imag == 0.0 else val
 
 
@@ -30,7 +32,7 @@ def muller(
         return SolverResult(method, problem, p2, 0, None, None, "diverged", [])
 
     try:
-        f0, f1, f2 = f(p0), f(p1), f(p2)
+        f0, f1, f2 = _clean(f(p0)), _clean(f(p1)), _clean(f(p2))
     except ZeroDivisionError:
         return SolverResult(method, problem, p2, 0, None, None, "failed", [])
     except (OverflowError, ValueError):
@@ -74,7 +76,7 @@ def muller(
         steps.append(step)
 
         try:
-            next_f = f(next_x)
+            next_f = _clean(f(next_x))
         except ZeroDivisionError:
             return SolverResult(method, problem, next_x, iteration, step, None, "failed", steps)
         except (OverflowError, ValueError):

@@ -3,6 +3,10 @@ from typing import Callable, List
 from .types import MAX_ITER, SolverResult, TOL, is_diverged, step_is_small, value_status
 
 
+def _to_num(val):
+    return val.item() if hasattr(val, "item") else val
+
+
 def fixed_point(
     f: Callable[[float], float],
     g: Callable[[float], float],
@@ -15,7 +19,7 @@ def fixed_point(
         return SolverResult("fixed_point", problem, x0, 0, None, None, "diverged", [])
 
     try:
-        fx = f(x0)
+        fx = _to_num(f(x0))
     except ZeroDivisionError:
         return SolverResult("fixed_point", problem, x0, 0, None, None, "failed", [])
     except (OverflowError, ValueError):
@@ -32,7 +36,7 @@ def fixed_point(
 
     for iteration in range(1, max_iter + 1):
         try:
-            next_x = g(x)
+            next_x = _to_num(g(x))
         except ZeroDivisionError:
             return SolverResult("fixed_point", problem, x, iteration - 1, steps[-1] if steps else None, abs(fx), "failed", steps)
         except (OverflowError, ValueError):
@@ -46,7 +50,7 @@ def fixed_point(
         x = next_x
 
         try:
-            fx = f(x)
+            fx = _to_num(f(x))
         except ZeroDivisionError:
             return SolverResult("fixed_point", problem, x, iteration, step, None, "failed", steps)
         except (OverflowError, ValueError):
