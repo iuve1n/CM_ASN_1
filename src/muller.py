@@ -69,11 +69,10 @@ def muller(
         except OverflowError:
             return SolverResult(method, problem, float("inf"), iteration, None, None, "diverged", steps)
 
-        if is_diverged(next_x):
-            return SolverResult(method, problem, next_x, iteration, None, None, "diverged", steps)
-
         step = abs(next_x - p2)
         steps.append(step)
+        if is_diverged(next_x):
+            return SolverResult(method, problem, next_x, iteration, step, None, "diverged", steps)
 
         try:
             next_f = _clean(f(next_x))

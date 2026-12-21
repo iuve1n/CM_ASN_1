@@ -34,8 +34,11 @@ def bisection(
 
     for iteration in range(1, max_iter + 1):
         midpoint = (a + b) / 2
+        step = None if previous is None else abs(midpoint - previous)
         if is_diverged(midpoint):
-            return SolverResult("bisection", problem, midpoint, iteration, None, None, "diverged", steps)
+            if step is not None:
+                steps.append(step)
+            return SolverResult("bisection", problem, midpoint, iteration, step, None, "diverged", steps)
         try:
             fmid = f(midpoint)
         except ZeroDivisionError:
@@ -45,7 +48,6 @@ def bisection(
         if status == "diverged":
             return SolverResult("bisection", problem, midpoint, iteration, None, None, status, steps)
 
-        step = None if previous is None else abs(midpoint - previous)
         if step is not None:
             steps.append(step)
         if status == "converged" or step_is_small(step, tol):

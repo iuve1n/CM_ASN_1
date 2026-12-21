@@ -1,3 +1,4 @@
+import argparse
 import csv
 import json
 import math
@@ -62,7 +63,7 @@ def plot_problem_steps(
     ax.set_yscale("log")
     ax.axhline(tol, color="gray", linestyle=":", linewidth=1, label=f"tol = {tol:.0e}")
     ax.set_xlabel("Iteration")
-    ax.set_ylabel("Step size |x_n - x_{n-1}|")
+    ax.set_ylabel(r"Step size $|x_n - x_{n-1}|$")
     ax.set_title(f"{problem}: Step Size vs. Iteration")
     ax.grid(True, which="both", alpha=0.3)
     if has_data:
@@ -111,3 +112,20 @@ def plot_from_histories(
         problem, method = key.split("|", 1)
         results.append(SolverResult(method, problem, None, len(steps), None, None, statuses.get(key, "converged"), steps))
     return plot_all_problems(results, output_dir=output_dir, tol=tol)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--hist", default="outputs/histories.json")
+    parser.add_argument("--csv", default="outputs/results.csv")
+    parser.add_argument("--out-dir", default="outputs")
+    args = parser.parse_args()
+
+    paths = plot_from_histories(args.hist, args.csv, args.out_dir)
+    for problem, path in paths.items():
+        print(f"Wrote {problem} plot to {path}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

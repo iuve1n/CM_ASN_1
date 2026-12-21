@@ -41,12 +41,11 @@ def secant(
         except ZeroDivisionError:
             return SolverResult("secant", problem, current, iteration - 1, steps[-1] if steps else None, abs(f1), "failed", steps)
 
-        if is_diverged(next_x):
-            return SolverResult("secant", problem, next_x, iteration, None, None, "diverged", steps)
-
         step = abs(next_x - x1)
         steps.append(step)
         current = next_x
+        if is_diverged(next_x):
+            return SolverResult("secant", problem, next_x, iteration, step, None, "diverged", steps)
         try:
             next_f = f(next_x)
         except ZeroDivisionError:

@@ -1,3 +1,4 @@
+import argparse
 import csv
 import math
 from pathlib import Path
@@ -174,3 +175,26 @@ def build_summary_table(csv_path: Union[str, Path] = "results.csv", output_path:
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(text, encoding="utf-8")
     return text
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("csv_path", nargs="?", default="results.csv")
+    parser.add_argument("--write-table", "--table", dest="table_path")
+    args = parser.parse_args()
+
+    errors = validate_csv(args.csv_path)
+    if errors:
+        for error in errors:
+            print(error)
+        return 1
+
+    print(f"Validated 25 runs in {args.csv_path}")
+    if args.table_path:
+        build_summary_table(args.csv_path, args.table_path)
+        print(f"Wrote summary table to {args.table_path}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

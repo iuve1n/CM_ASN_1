@@ -37,9 +37,20 @@ def false_position(f, a, b, problem="", tol=TOL, max_iter=MAX_ITER):
 
 
 def newton(f, df, x0: Number, problem="", tol=TOL, max_iter=MAX_ITER):
-    x, steps, fx = x0, [], None
+    x, steps = x0, []
+    try:
+        fx = f(x)
+    except ZeroDivisionError:
+        return SolverResult("newton", problem, x, 0, None, None, "failed", [])
+
+    status = value_status(x, fx)
+    if status == "diverged":
+        return SolverResult("newton", problem, x, 0, None, None, "diverged", [])
+    if status == "converged":
+        return SolverResult("newton", problem, x, 0, None, 0.0, "converged", [])
+
     for n in range(1, max_iter + 1):
-        d, fx = df(x), f(x)
+        d = df(x)
         if d == 0:
             return SolverResult("newton", problem, x, n - 1, steps[-1] if steps else None, abs(fx), "failed", steps)
         x_new = x - fx / d
@@ -54,4 +65,5 @@ def newton(f, df, x0: Number, problem="", tol=TOL, max_iter=MAX_ITER):
             res = None if out_status == "diverged" else abs(fx_new)
             return SolverResult("newton", problem, x_new, n, step, res, out_status, steps)
         x = x_new
-    return SolverResult("newton", problem, x, max_iter, steps[-1] if steps else None, None if fx is None else abs(fx), "max_iter", steps)
+        fx = fx_new
+    return SolverResult("newton", problem, x, max_iter, steps[-1] if steps else None, abs(fx), "max_iter", steps)

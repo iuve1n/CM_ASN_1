@@ -42,12 +42,11 @@ def fixed_point(
         except (OverflowError, ValueError):
             return SolverResult("fixed_point", problem, float("inf"), iteration, None, None, "diverged", steps)
 
-        if is_diverged(next_x):
-            return SolverResult("fixed_point", problem, next_x, iteration, None, None, "diverged", steps)
-
         step = abs(next_x - x)
         steps.append(step)
         x = next_x
+        if is_diverged(next_x):
+            return SolverResult("fixed_point", problem, next_x, iteration, step, None, "diverged", steps)
 
         try:
             fx = _to_num(f(x))
