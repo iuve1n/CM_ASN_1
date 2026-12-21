@@ -1,0 +1,90 @@
+import math
+from pathlib import Path
+from typing import Dict, Iterable, List, Sequence, Tuple, Union
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+from .types import SolverResult, TOL
+
+PROBLEMS = ("P1", "P2", "P3", "P4")
+BRACKETING = {"bisection", "false_position"}
+
+LABELS = {
+    "bisection": "Bisection",
+    "false_position": "False Position",
+    "fixed_point": "Fixed-Point",
+    "secant": "Secant",
+    "newton": "Newton-Raphson",
+    "muller": "Müller",
+    "muller_extra": "Müller (extra)",
+}
+
+
+def extract_step_series(result: SolverResult) -> Tuple[List[int], List[float]]:
+    start = 2 if result.method.lower() in BRACKETING else 1
+    xs, ys = [], []
+    for i, step in enumerate(result.steps):
+        if step is not None and math.isfinite(step) and step > 0:
+            xs.append(start + i)
+            ys.append(step)
+    return xs, ys
+
+
+def plot_problem_steps(
+    problem: str,
+    results: Sequence[SolverResult],
+    output_path: Union[str, Path],
+    tol: float = TOL,
+) -> Path:
+    out = Path(output_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+
+    fig, ax = plt.subplots(figsize=(8, 5))
+    has_data = False
+
+    for res in results:
+        xs, ys = extract_step_series(res)
+        if not xs:
+            continue
+        has_data = True
+        key = "muller_extra" if "extra" in res.problem.lower() else res.method.lower()
+        label = LABELS.get(key, res.method)
+        if res.status != "converged":
+            label = f"{label} ({res.status})"
+        style = "--" if key == "muller_extra" else "-"
+        ax.plot(xs, ys, linestyle=style, marker="o", markersize=4, markevery=max(1, len(xs) // 15), label=label)
+
+    ax.set_yscale("log")
+    ax.axhline(tol, color="gray", linestyle=":", linewidth=1, label=f"tol = {tol:.0e}")
+    ax.set_xlabel("Iteration")
+    ax.set_ylabel("Step size |x_n - x_{n-1}|")
+    ax.set_title(f"{problem}: Step Size vs. Iteration")
+    ax.grid(True, which="both", alpha=0.3)
+    if has_data:
+        ax.legend(fontsize=9)
+
+    fig.tight_layout()
+    fig.savefig(out, dpi=200)
+    plt.close(fig)
+    return out
+
+
+def plot_all_problems(
+    results: Iterable[SolverResult],
+    output_dir: Union[str, Path] = "outputs",
+    tol: float = TOL,
+) -> Dict[str, Path]:
+    grouped: Dict[str, List[SolverResult]] = {p: [] for p in PROBLEMS}
+    for res in results:
+        base = res.problem.upper()[:2]
+        if base in grouped:
+            grouped[base].append(res)
+
+    out_dir = Path(output_dir)
+    return {
+        problem: plot_problem_steps(problem, grouped[problem], out_dir / f"{problem}_steps.png", tol=tol)
+        for problem in PROBLEMS
+    }
