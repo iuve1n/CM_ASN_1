@@ -27,7 +27,11 @@ def is_diverged(value: Number) -> bool:
 
 
 def value_status(approximation: Number, function_value: Number) -> Optional[str]:
-    if is_diverged(approximation) or is_diverged(function_value):
+    if isinstance(function_value, complex):
+        invalid_function_value = not math.isfinite(function_value.real) or not math.isfinite(function_value.imag)
+    else:
+        invalid_function_value = not math.isfinite(function_value)
+    if is_diverged(approximation) or invalid_function_value:
         return "diverged"
     if function_value == 0:
         return "converged"
